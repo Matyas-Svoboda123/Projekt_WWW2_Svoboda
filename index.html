@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="GameLog — herní backlog tracker" />
+  <title>GameLog</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+</head>
+<body>
+
+<!-- NAVIGACE -->
+<nav>
+  <a href="#" class="nav-logo" onclick="navigateTo('overview'); return false;">
+    GameLog <span class="nav-logo-sub">tracker</span>
+  </a>
+  <div class="nav-links">
+    <a href="#" class="nav-link active" data-page="overview" onclick="navigateTo('overview'); return false;">Přehled</a>
+    <a href="#" class="nav-link" data-page="mylist" onclick="navigateTo('mylist'); return false;">Můj seznam</a>
+    <a href="#" class="nav-link" data-page="stats" onclick="navigateTo('stats'); return false;">Statistiky</a>
+  </div>
+  <button class="hamburger" id="hamburger" onclick="toggleMobileMenu()" aria-label="Menu">☰</button>
+</nav>
+
+<!-- Mobilní menu -->
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#" class="mobile-link" data-page="overview" onclick="navigateTo('overview'); toggleMobileMenu(); return false;">Přehled</a>
+  <a href="#" class="mobile-link" data-page="mylist" onclick="navigateTo('mylist'); toggleMobileMenu(); return false;">Můj seznam</a>
+  <a href="#" class="mobile-link" data-page="stats" onclick="navigateTo('stats'); toggleMobileMenu(); return false;">Statistiky</a>
+</div>
+
+<!-- PŘEHLED -->
+<div id="page-overview">
+  <div class="container">
+
+    <div class="hero">
+      <h1>Tvůj herní backlog</h1>
+      <p>Vyhledej hru, přidej ji do seznamu a sleduj svůj postup.</p>
+
+      <div class="search-row">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="search-input" placeholder="Vyhledej hru..." autocomplete="off" />
+          <div class="search-results" id="search-results"></div>
+        </div>
+        <button class="btn btn-dark" onclick="doSearch()">Hledat</button>
+        <button class="btn" onclick="clearSearch()">Zrušit</button>
+      </div>
+
+      <div class="filters">
+        <span class="filter-label">Žánr:</span>
+        <button class="chip active" onclick="setFilter('all', this)">Vše</button>
+        <button class="chip" onclick="setFilter('action', this)">Akce</button>
+        <button class="chip" onclick="setFilter('role-playing-games-rpg', this)">RPG</button>
+        <button class="chip" onclick="setFilter('adventure', this)">Dobrodružství</button>
+        <button class="chip" onclick="setFilter('strategy', this)">Strategie</button>
+        <button class="chip" onclick="setFilter('indie', this)">Indie</button>
+        <button class="chip" onclick="setFilter('shooter', this)">Shooter</button>
+        <select class="chip" onchange="sortGames(this.value)" aria-label="Řazení">
+          <option value="">Řadit dle...</option>
+          <option value="name">Název A–Z</option>
+          <option value="metacritic">Metacritic</option>
+          <option value="rating">Moje hodnocení</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="main-layout">
+      <div class="games-area">
+        <div class="tabs-row">
+          <div class="tabs">
+            <button class="tab active" onclick="switchTab('all', this)">Vše <span class="count" id="count-all">0</span></button>
+            <button class="tab" onclick="switchTab('playing', this)">Hraju <span class="count" id="count-playing">0</span></button>
+            <button class="tab" onclick="switchTab('done', this)">Dohráno <span class="count" id="count-done">0</span></button>
+            <button class="tab" onclick="switchTab('wishlist', this)">Wishlist <span class="count" id="count-wishlist">0</span></button>
+          </div>
+          <div class="view-toggle">
+            <button class="view-btn active" onclick="setView('grid', this)" title="Mřížka">⊞</button>
+            <button class="view-btn" onclick="setView('list', this)" title="Seznam">≡</button>
+          </div>
+        </div>
+
+        <div class="games-grid" id="games-grid"></div>
+
+        <div class="load-more-wrap" id="load-more-wrap">
+          <button class="btn" id="load-more-btn" onclick="nactiDalsiStranku()">Načíst více her</button>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="sidebar-box">
+          <h3>Progres</h3>
+          <div class="progress-item">
+            <div class="progress-label">
+              <span>Hraju</span>
+              <span id="pb-playing-count">0</span>
+            </div>
+            <div class="progress-bg">
+              <div class="progress-fill fill-green" id="pb-playing-bar"></div>
+            </div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">
+              <span>Dohráno</span>
+              <span id="pb-done-count">0</span>
+            </div>
+            <div class="progress-bg">
+              <div class="progress-fill fill-blue" id="pb-done-bar"></div>
+            </div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label">
+              <span>Wishlist</span>
+              <span id="pb-wishlist-count">0</span>
+            </div>
+            <div class="progress-bg">
+              <div class="progress-fill fill-yellow" id="pb-wishlist-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-box">
+          <h3>Oblíbené žánry</h3>
+          <div id="genre-list">
+            <div class="genre-row"><span class="genre-empty">Zatím žádné hry</span></div>
+          </div>
+        </div>
+
+        <div class="sidebar-box">
+          <h3>Průměrné hodnocení</h3>
+          <div class="avg-rating">
+            <span class="avg-big" id="avg-rating">—</span>
+            <div class="avg-sub">z hodnocených her</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+  </div>
+</div>
+
+<!-- MŮJ SEZNAM -->
+<div id="page-mylist">
+  <div class="container">
+    <div class="hero">
+      <h1>Můj seznam</h1>
+      <p>Hry které jsi přidal do backlogu.</p>
+    </div>
+    <div id="mylist-container"></div>
+  </div>
+</div>
+
+<!-- STATISTIKY -->
+<div id="page-stats">
+  <div class="container">
+    <div class="hero">
+      <h1>Statistiky</h1>
+      <p>Přehled tvého herního backlogu.</p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-big" id="st-total">0</span>
+        <span class="stat-lbl">Celkem</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-big stat-playing" id="st-playing">0</span>
+        <span class="stat-lbl">Hraju</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-big stat-done" id="st-done">0</span>
+        <span class="stat-lbl">Dohráno</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-big stat-wishlist" id="st-wishlist">0</span>
+        <span class="stat-lbl">Wishlist</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-big stat-avg" id="st-avg">—</span>
+        <span class="stat-lbl">Průměr</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-big" id="st-rated">0</span>
+        <span class="stat-lbl">Hodnoceno</span>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-box">
+        <h3>Žánry</h3>
+        <div id="st-genre-chart"></div>
+      </div>
+      <div class="chart-box">
+        <h3>Distribuce hodnocení (1–10)</h3>
+        <div class="col-chart" id="st-rating-chart"></div>
+      </div>
+      <div class="chart-box">
+        <h3>Platformy</h3>
+        <div id="st-plat-chart"></div>
+      </div>
+    </div>
+
+    <div class="chart-box chart-box-notes">
+      <h3>Všechny poznámky</h3>
+      <div id="st-all-notes"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modal-backdrop" onclick="closeModalBackdrop(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+
+    <div class="modal-header">
+      <div id="modal-cover-area">
+        <div class="modal-cover-placeholder">🎮</div>
+      </div>
+      <div class="modal-header-info">
+        <h2 id="modal-title">—</h2>
+        <div class="modal-meta" id="modal-meta">—</div>
+        <div id="modal-platforms"></div>
+      </div>
+    </div>
+
+    <div class="modal-body">
+      <p class="modal-desc" id="modal-desc">Načítám popis...</p>
+
+      <div class="modal-section">
+        <div class="modal-label">Stav hry</div>
+        <div class="status-btns">
+          <button class="status-btn" data-status="playing" onclick="selectStatus('playing', this)">
+            <span class="status-icon">🎮</span>Hraju
+          </button>
+          <button class="status-btn" data-status="done" onclick="selectStatus('done', this)">
+            <span class="status-icon">✅</span>Dohráno
+          </button>
+          <button class="status-btn" data-status="wishlist" onclick="selectStatus('wishlist', this)">
+            <span class="status-icon">⭐</span>Wishlist
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-label">Moje hodnocení (1–10)</div>
+        <div class="stars" id="star-rating">
+          <span class="star" onclick="setRating(1)">★</span>
+          <span class="star" onclick="setRating(2)">★</span>
+          <span class="star" onclick="setRating(3)">★</span>
+          <span class="star" onclick="setRating(4)">★</span>
+          <span class="star" onclick="setRating(5)">★</span>
+          <span class="star" onclick="setRating(6)">★</span>
+          <span class="star" onclick="setRating(7)">★</span>
+          <span class="star" onclick="setRating(8)">★</span>
+          <span class="star" onclick="setRating(9)">★</span>
+          <span class="star" onclick="setRating(10)">★</span>
+        </div>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-label">Poznámky</div>
+        <div id="notes-list"></div>
+        <div class="note-add-row">
+          <textarea class="notes-input" id="note-input" placeholder="Napiš poznámku..." rows="2"></textarea>
+          <button class="btn btn-dark" onclick="pridejPoznamku()">Přidat</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-dark btn-full" onclick="saveGame()">Uložit</button>
+      <button class="btn" onclick="closeModal()">Zrušit</button>
+      <button class="btn btn-danger" onclick="removeGame()">🗑 Odebrat</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+<script src="app.js"></script>
+</body>
+</html>
